@@ -48,7 +48,7 @@ def send_books_to_storefront(sender, lease: Lease, **kwargs):
         )
 
 
-    decrypted_secret = cipher.decrypt(bytes(tenant.encrypted_secret))
+    decrypted_secret = cipher.decrypt(tenant.encrypted_secret.encode("utf-8"))
     
     books_json = json.dumps(books, sort_keys=True, separators=(",", ":"))
     
