@@ -22,7 +22,10 @@ lease_activated = Signal()
 @receiver(lease_activated)
 def send_books_to_storefront(sender, lease: Lease, **kwargs):
     lease_id = lease.id
-    tenant: TenantModel = TenantModel.objects.get(id=lease.tenant_id)
+    tenant: TenantModel | None = TenantModel.objects.filter(id=lease.tenant_id).first()
+    if tenant is None:
+        print(f"Tenant {lease.tenant_id} not found — skipping webhook.")
+        return
     rows = InventoryModel.objects.filter(lease_id=lease_id)
     books = []
     for row in rows:

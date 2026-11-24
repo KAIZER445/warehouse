@@ -26,18 +26,14 @@ The codebase implements Hexagonal Architecture (Domain Entities, Ports, Services
 - **Tenant Serializer Updates (`users/adapters/driving/serializers/tenant.py`)**: Updated `TenantGetSerializer` to include `base_url` (while keeping sensitive `encrypted_secret` hidden).
 - **Test Suite Updates (`users/tests.py`, `lease/tests.py`)**: Updated tenant registration test payloads to supply required `base_url` and `encrypted_secret` fields, and added tenant listing test asserting `base_url` output without secret leakage.
 - **Mock Storefront App Registry & Migration (`mock_storefront/config/settings.py`)**: Registered `inventory` in `INSTALLED_APPS` and updated `ALLOWED_HOSTS = ['*']`, then generated and applied initial migrations for `mock_storefront/inventory`.
+- **Storefront Webhook & HMAC Signal (`lease/signals.py`)**: Fixed tenant lookup from `.get()` (raises `DoesNotExist`) to `.filter(id=lease.tenant_id).first()` with a `None` guard so a missing tenant logs a message instead of crashing the signal handler. Added `ready()` import in `lease/apps.py` to register the `@receiver` via the standard Django pattern. Verified: `lease_activated.send()` fires via `transaction.on_commit` in `services.py`; secret decryption, `sort_keys=True, separators=(",",":")` JSON serialization, HMAC tag, POST to `https://{base_url}/inventory/posts`, and `response.status_code` attribute usage are all correct. Storefront view in `mock_storefront/inventory/views.py` rebuilds the HMAC tag identically and the payload shape matches `InventoryPayloadSerializer`. Offline HMAC round-trip test confirms tags match and tampered payloads are rejected. *Note:* Full end-to-end smoke test requires PostgreSQL and a running storefront; the `https://` scheme in the webhook URL will block connection to a local `http://` dev server — this is expected and should not be changed in production code.
 
 ---
 
 ## 3. Remaining Tasks & Notes
 
 ### In-Progress (User Owned)
-1. **Storefront Webhook & HMAC Signal (`lease/signals.py`)**:
-   - Currently being implemented by developer to dispatch `lease.activated` webhook with HMAC signature to `tenant.base_url`.
-   - *Notes/Gotchas for signal implementation:*
-     - Querying tenant: use `TenantModel.objects.filter(id=lease.tenant_id).first()` instead of `.first(id=...)`.
-     - Response status check: `response.status_code` is an int attribute (not a method).
-     - Ensure `requests` is installed in the runtime environment.
+*(No items currently in progress.)*
 
 ### Critical / Functional
 1. **Unconnected Capacity in Lease Activation**
