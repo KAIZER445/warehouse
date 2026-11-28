@@ -1,9 +1,10 @@
 from django.test import TestCase
-from rest_framework.test import APIClient
-from rest_framework import status
-from users.models import User, Tenant, Ops
-from lease.models import Lease
 from lease.core.domain.enum import LeaseStatus
+from lease.models import Lease
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from users.models import Ops, Tenant, User
 
 
 class UserEndpointsTestCase(TestCase):
@@ -24,7 +25,8 @@ class UserEndpointsTestCase(TestCase):
         tenant = Tenant.objects.filter(company_name="Test Company").first()
         self.assertIsNotNone(tenant)
         self.assertEqual(tenant.base_url, "https://testcompany.example.com")
-        self.assertEqual(tenant.encrypted_secret, "test_hmac_secret_123")
+        self.assertIsNotNone(tenant.encrypted_secret)
+        self.assertIn("secret", res.data)
 
     def test_ops_registration(self):
         res = self.client.post("/user/register/", {

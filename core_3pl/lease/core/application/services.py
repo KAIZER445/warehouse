@@ -1,13 +1,29 @@
-from lease.core.domain.ports_service import LeaseServicePort
-from lease.core.domain.ports import Lease as LeasePort
-from lease.core.domain.entity import Lease
-from lease.core.domain.dto import QuoteResult
+from capacity.core.domain.enums import Operators
+from capacity.core.domain.ports_service import CapacityServicePort
 from django.db import transaction
+from lease.core.domain.dto import QuoteResult
+from lease.core.domain.entity import Lease
+from lease.core.domain.ports import Lease as LeasePort
+from lease.core.domain.ports_service import LeaseServicePort
 from lease.signals import lease_activated
 
+
 class LeaseService(LeaseServicePort):
-    def __init__(self, repo: LeasePort):
+    def __init__(
+        self,
+        repo: LeasePort,
+        capacity_service: CapacityServicePort | None = None,
+    ):
         self.repo = repo
+        if capacity_service is None:
+            from capacity.adapters.driven.repositories import CapacityRepository
+            from capacity.core.application.services import CapacityService
+
+            self.capacity_service: CapacityServicePort = CapacityService(
+                CapacityRepository()
+            )
+        else:
+            self.capacity_service = capacity_service
 
     def create_quote(self, tenant_id, books):
         lease = Lease.create_quote(tenant_id=tenant_id, books = books)
@@ -31,7 +47,11 @@ class LeaseService(LeaseServicePort):
             start_date = start_date
         )
 
-        # need to check for allocation space from capacity app
+        self.capacity_service.update_allocated_space(
+            amount=selected_space,
+            operation=Operators.ADDITION,
+        )
+
         self.repo.activate(lease=lease)
         
         transaction.on_commit(

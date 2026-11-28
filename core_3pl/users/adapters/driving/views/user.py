@@ -3,14 +3,18 @@ from django.db import transaction
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from users.adapters.driven.repositories import (
+    OpsRepository,
+    TenantRepository,
+    UserRepository,
+)
+from users.core.application.services import UserService
 from users.core.domain.enums import Role
 from users.core.domain.ports import UserServicePort
-from users.core.application.services import UserService
-from users.adapters.driven.repositories import UserRepository, TenantRepository, OpsRepository
-from ..serializers.user import UserGetSerializer, UserRegisterSerializer
-from ..serializers.tenant import TenantRegisterSerializer
+
 from ..serializers.ops import OpsRegisterSerializer
+from ..serializers.tenant import TenantRegisterSerializer
+from ..serializers.user import UserGetSerializer, UserRegisterSerializer
 
 
 class RegisterUser(APIView):
@@ -35,15 +39,23 @@ class RegisterUser(APIView):
         profile_serializer.is_valid(raise_exception=True)
 
         with transaction.atomic():
-            user = self.service.register(
+            result = self.service.register(
                 email=user_serializer.validated_data["email"],
                 password=user_serializer.validated_data["password"],
                 role=role,
                 profile_data=profile_serializer.validated_data,
             )
 
-        return Response(UserGetSerializer(user).data, status=status.HTTP_201_CREATED)
+        if role == Role.TENANT:
+            return Response(
+                {
+                    "user": UserGetSerializer(result["user"]).data,
+                    "secret": result["secret"],
+                },
+                status=status.HTTP_201_CREATED,
+            )
 
+        return Response(UserGetSerializer(result).data, status=status.HTTP_201_CREATED)
 
 class ListUsers(APIView):
     permission_classes = (IsOps,)

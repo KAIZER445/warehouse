@@ -62,7 +62,9 @@ def send_books_to_storefront(sender, lease: Lease, **kwargs):
         "tag": tag,
     }
     
-    url = "https://" + tenant.base_url + "/inventory/posts"
+    # url = "https://" + tenant.base_url + "/inventory/posts"
+    #for testing we use hard coded url
+    url = os.environ["STOREFRONT_WEBHOOK_URL"]
     
     try:
         response = requests.post(url, json=payload, timeout=10)

@@ -9,7 +9,7 @@ class BooksSerializer(serializers.Serializer):
     lease_id = serializers.CharField()
     title = serializers.CharField(max_length=255)
     author = serializers.CharField(max_length=255)
-    description = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
     format_type = serializers.CharField(max_length=50)
     length = serializers.DecimalField(max_digits=6, decimal_places=2)
     width = serializers.DecimalField(max_digits=6, decimal_places=2)

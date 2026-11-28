@@ -1,6 +1,7 @@
 from capacity.core.domain import CapacityPort, CapacityServicePort
 from capacity.core.domain.entities import Capacity as CapacityEntity
 
+
 class CapacityService(CapacityServicePort):
     def __init__(self, repo: CapacityPort):
         self.repo = repo
@@ -15,5 +16,7 @@ class CapacityService(CapacityServicePort):
 
     def update_allocated_space(self, amount, operation):
         capacity: CapacityEntity = self.repo.get()
+        if capacity is None:
+            raise ValueError("Capacity configuration not found")
         capacity.update_allocated_space(amount, operation)
         self.repo.save(capacity)

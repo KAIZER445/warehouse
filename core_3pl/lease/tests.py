@@ -1,13 +1,18 @@
 from decimal import Decimal
+
+from capacity.models import Capacity
 from django.test import TestCase
-from rest_framework.test import APIClient
 from rest_framework import status
-from users.models import Tenant
+from rest_framework.test import APIClient
 
 
 class LeaseEndpointsTestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
+        self.capacity = Capacity.objects.create(
+            total_capacity=Decimal("10000000.00000"),
+            current_allocated_space=Decimal("0.00000")
+        )
         self.client.post("/user/register/", {
             "email": "lease_tenant@example.com",
             "password": "Password123!",
@@ -60,11 +65,40 @@ class LeaseEndpointsTestCase(TestCase):
         }, format="json")
         self.assertEqual(res_high.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # 4. Successful activation
+        # 4. Successful activation updates status and capacity
+        selected = min_space * Decimal(2)
         res_ok = self.client.post(f"/lease/{lease_id}/activate/", {
-            "selected_space": str(min_space * Decimal("2")),
+            "selected_space": str(selected),
             "term_months": 6,
             "start_date": "2026-11-15"
         }, format="json")
         self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
         self.assertEqual(res_ok.data["status"], "ACTIVE")
+        self.capacity.refresh_from_db()
+        self.assertEqual(self.capacity.current_allocated_space, selected)
+
+        # 5. Reject activation when capacity is exceeded
+        self.capacity.total_capacity = self.capacity.current_allocated_space + Decimal(100)
+        self.capacity.save()
+        res_quote2 = self.client.post("/lease/create-quote/", {
+            "books": [
+                {
+                    "title": "Clean Architecture",
+                    "author": "Robert C. Martin",
+                    "format_type": "Hardcover",
+                    "length": "23.50",
+                    "width": "17.80",
+                    "thickness": "3.00",
+                    "unit_weight": "0.650",
+                    "quantity": 100
+                }
+            ]
+        }, format="json")
+        lease_id_2 = res_quote2.data["lease_id"]
+        res_cap_exceeded = self.client.post(f"/lease/{lease_id_2}/activate/", {
+            "selected_space": str(min_space),
+            "term_months": 6,
+            "start_date": "2026-11-15"
+        }, format="json")
+        self.assertEqual(res_cap_exceeded.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res_cap_exceeded.data["error"], "exceeds total capacity")

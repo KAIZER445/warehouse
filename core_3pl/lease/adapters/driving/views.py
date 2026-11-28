@@ -1,12 +1,20 @@
-from rest_framework.views import APIView
+from capacity.adapters.driven.repositories import CapacityRepository
+from capacity.core.application.services import CapacityService
 from config.permission import IsTenant
-from lease.core.domain.ports_service import LeaseServicePort
-from lease.core.application.services import LeaseService
 from lease.adapters.driven.repository import LeaseRepository
-from .serializers import CreateQuoteSerializer, QuoteResponseSerializer, ActivateLeaseSerializer, ActivateLeaseResponseSerializer
+from lease.core.application.services import LeaseService
 from lease.core.domain.book import Book
+from lease.core.domain.ports_service import LeaseServicePort
 from rest_framework.response import Response
-from lease.signals import lease_activated
+from rest_framework.views import APIView
+
+from .serializers import (
+    ActivateLeaseResponseSerializer,
+    ActivateLeaseSerializer,
+    CreateQuoteSerializer,
+    QuoteResponseSerializer,
+)
+
 
 class CreateQuote(APIView):
     permission_classes = (IsTenant,)
@@ -32,7 +40,9 @@ class CreateQuote(APIView):
 
 class ActivateLease(APIView):
     permission_classes = (IsTenant,)
-    service: LeaseServicePort = LeaseService(LeaseRepository())
+    service: LeaseServicePort = LeaseService(
+        LeaseRepository(), CapacityService(CapacityRepository())
+    )
 
     def post(self, request, lease_id):
         serializer = ActivateLeaseSerializer(data = request.data)
@@ -55,12 +65,3 @@ class ActivateLease(APIView):
             return Response({"error": str(e)}, status=400)
 
         return Response(ActivateLeaseResponseSerializer(result).data, status=200)
-
-class DemoSignalView(APIView):
-    authentication_classes = []
-    permission_classes = []
-
-    def post(self, request):
-        fake_id = 123
-        lease_activated.send(sender=self.__class__, lease_id=fake_id)
-        return Response({"fired_for": str(fake_id)})
