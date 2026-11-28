@@ -54,21 +54,22 @@ def send_books_to_storefront(sender, lease: Lease, **kwargs):
     decrypted_secret = cipher.decrypt(tenant.encrypted_secret.encode("utf-8"))
     
     books_json = json.dumps(books, sort_keys=True, separators=(",", ":"))
-    
-    tag = hmac.new(decrypted_secret, books_json.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    # for now we will use the same static hmac secrect for making the tag in prod we will use different per tenent
+    # tag = hmac.new(decrypted_secret, books_json.encode("utf-8"), hashlib.sha256).hexdigest()
+    tag = hmac.new(os.environ["HMAC_SECRET"].encode("utf-8"), books_json.encode("utf-8"), hashlib.sha256).hexdigest()
     
     payload = {
         "books": books,
         "tag": tag,
     }
     
-    # url = "https://" + tenant.base_url + "/inventory/posts"
-    #for testing we use hard coded url
-    url = os.environ["STOREFRONT_WEBHOOK_URL"]
-    
     try:
+        # url = "https://" + tenant.base_url + "/inventory/posts"
+        #for testing we use hard coded url
+        url = os.environ["STOREFRONT_WEBHOOK_URL"]
         response = requests.post(url, json=payload, timeout=10)
         print("status code:", response.status_code)
         print("Response text:", response.text)
-    except requests.exceptions.RequestException as e:
+    except (KeyError, requests.exceptions.RequestException) as e:
         print(f"An error occurred: {e}")
