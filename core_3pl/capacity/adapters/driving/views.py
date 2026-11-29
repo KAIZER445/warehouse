@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.shortcuts import render
 from rest_framework.views import APIView
 from config.permission import IsOps
@@ -27,10 +28,11 @@ class UpdateAllocatedSpace(APIView):
         serilaizer.is_valid(raise_exception=True)
 
         try:
-            self.service.update_allocated_space(
-                serilaizer.validated_data["amount"],
-                serilaizer.validated_data["operation"],
-            )
+            with transaction.atomic():
+                self.service.update_allocated_space(
+                    serilaizer.validated_data["amount"],
+                    serilaizer.validated_data["operation"],
+                )
         except ValueError as e:
             return Response({"error": str(e)}, status=400)
 

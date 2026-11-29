@@ -6,7 +6,16 @@ from .mappers import to_entity
 class CapacityRepository(CapacityPort):
 
     def get(self):
-        return to_entity(CapacityModel.objects.select_for_update().first())
+        row = CapacityModel.objects.first()
+        if row is None:
+            return None
+        return to_entity(row)
+
+    def get_for_update(self):
+        row = CapacityModel.objects.select_for_update().first()
+        if row is None:
+            return None
+        return to_entity(row)
 
     def save(self, capacity):
         CapacityModel.objects.filter(id=capacity.id).update(

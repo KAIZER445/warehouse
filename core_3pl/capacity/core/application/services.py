@@ -15,7 +15,7 @@ class CapacityService(CapacityServicePort):
         return self.repo.get()
 
     def update_allocated_space(self, amount, operation):
-        capacity: CapacityEntity = self.repo.get()
+        capacity: CapacityEntity | None = self.repo.get_for_update()
         if capacity is None:
             raise ValueError("Capacity configuration not found")
         capacity.update_allocated_space(amount, operation)
