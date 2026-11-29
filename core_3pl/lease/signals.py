@@ -50,26 +50,28 @@ def send_books_to_storefront(sender, lease: Lease, **kwargs):
             }
         )
 
-
-    decrypted_secret = cipher.decrypt(tenant.encrypted_secret.encode("utf-8"))
-    
-    books_json = json.dumps(books, sort_keys=True, separators=(",", ":"))
-
-    # for now we will use the same static hmac secrect for making the tag in prod we will use different per tenent
-    # tag = hmac.new(decrypted_secret, books_json.encode("utf-8"), hashlib.sha256).hexdigest()
-    tag = hmac.new(os.environ["HMAC_SECRET"].encode("utf-8"), books_json.encode("utf-8"), hashlib.sha256).hexdigest()
-    
-    payload = {
-        "books": books,
-        "tag": tag,
-    }
-    
     try:
+        # decrypted_secret = cipher.decrypt(tenant.encrypted_secret.encode("utf-8"))
+
+        books_json = json.dumps(books, sort_keys=True, separators=(",", ":"))
+
+        # for now we will use the same static hmac secrect for making the tag in prod we will use different per tenent
+        # tag = hmac.new(decrypted_secret, books_json.encode("utf-8"), hashlib.sha256).hexdigest()
+        tag = hmac.new(
+            os.environ["HMAC_SECRET"].encode("utf-8"),
+            books_json.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+        payload = {
+            "books": books,
+            "tag": tag,
+        }
         # url = "https://" + tenant.base_url + "/inventory/posts"
-        #for testing we use hard coded url
+        # for testing we use hard coded url
         url = os.environ["STOREFRONT_WEBHOOK_URL"]
         response = requests.post(url, json=payload, timeout=10)
         print("status code:", response.status_code)
         print("Response text:", response.text)
-    except (KeyError, requests.exceptions.RequestException) as e:
-        print(f"An error occurred: {e}")
+    except Exception as e:
+        print(f"webhook failed for lease {lease_id}: {e}")
