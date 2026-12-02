@@ -2,7 +2,8 @@ import uuid
 
 from django.db import models
 from inventory.models import Inventory
-from logs.domain.enums import EventSource, EventType
+
+from core_3pl.logs.core.domain.enums import EventSource, EventType
 
 
 class Logs(models.Model):
